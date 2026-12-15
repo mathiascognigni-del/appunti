@@ -449,7 +449,16 @@ function fbReady(){
   },e=>{clearTimeout(t);setStatus('Impossibile caricare le note. Controlla la connessione e riapri l’app.')});
  });
 }
-addEventListener('online',()=>{if(mode==='fb')setStatus('')});
+addEventListener('online',()=>{if(mode==='fb'){setStatus('');resync()}});
+/* after the app was in the background, reconnect at once so changes from the other device arrive quickly */
+let hiddenAt=0,resyncing=false;
+async function resync(){
+ if(mode!=='fb'||!window.FB||!FB.reconnect||resyncing||!navigator.onLine)return;
+ resyncing=true;try{await FB.reconnect()}catch(e){}resyncing=false;
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>5000)resync()});
+window.appPause=()=>{hiddenAt=Date.now()};
+window.appResume=()=>{if(hiddenAt&&Date.now()-hiddenAt>5000)resync();hiddenAt=0;checkRem()};
 addEventListener('offline',()=>{if(mode==='fb')setStatus(OFF)});
 function disable(){for(const id of ['newt','newl','newi'])$(id).disabled=true}
 function showAuth(on){
@@ -682,7 +691,7 @@ function paintEd(){
 function grow(){eb.style.height='auto';eb.style.height=eb.scrollHeight+'px'}
 function edit(){
  cur.updated=Date.now();
- clearTimeout(saveT);saveT=setTimeout(flush,500);
+ clearTimeout(saveT);saveT=setTimeout(flush,250);
 }
 function flush(){
  clearTimeout(saveT);if(!cur)return;
