@@ -46,8 +46,10 @@ main{flex:1;padding:24px max(16px,3vw) 96px}
 #status{max-width:600px;margin:-12px auto 20px;color:var(--mut);font-size:14px;text-align:center}
 #status:empty{display:none}
 h2.sec{font-size:13px;font-weight:600;color:var(--mut);margin:8px 0 10px 6px}
-.grid{columns:232px;column-gap:16px}
-.rows .grid{columns:auto;max-width:600px;margin-inline:auto}
+.grid{display:flex;gap:16px;align-items:flex-start}
+.grid .col{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
+.rows .grid{max-width:600px;margin-inline:auto}
+#more-cards{height:1px}
 .n{--nc:var(--card);background:var(--nc);border:1px solid var(--line);border-radius:10px;break-inside:avoid;margin:0 0 16px;position:relative;cursor:default;transition:box-shadow .15s}
 .n[data-c]:not([data-c=""]){border-color:transparent}
 .n:hover{box-shadow:0 1px 3px #0003,0 2px 8px #0002}
@@ -192,7 +194,7 @@ h2.sec{font-size:13px;font-weight:600;color:var(--mut);margin:8px 0 10px 6px}
  .brand span{display:none}
  .top{gap:6px}
  main{padding-top:18px}
- .grid{columns:2 150px;column-gap:10px}
+ .grid{gap:10px}
  .n{margin-bottom:10px}
  #ov{padding:0}
  #ed{width:100%;height:100%;max-height:none;border-radius:0}
@@ -329,6 +331,8 @@ let fbUser=null, fbUnsub=null;
 const photoCache={}, photoWait={};
 const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const urls={};
+/* cards are drawn a page at a time, in fixed columns, so long lists stay quick */
+const PAGE=60;let shown=PAGE,lastKey='',cols=0,paged=null;
 let cur=null, curNew=false, saveT=null, undo=null, toastT=null, popFor=null, purged=false;
 
 /* ---------- storage ---------- */
@@ -571,7 +575,28 @@ function match(n){
  if(!q)return true;const s=q.toLowerCase();
  return [n.title,n.body,...(n.items||[]).map(i=>i.t),...(n.labels||[])].some(x=>(x||'').toLowerCase().includes(s));
 }
+function colCount(){
+ const w=$('list').clientWidth||window.innerWidth;if(rows)return 1;
+ const narrow=window.innerWidth<=760,gap=narrow?10:16,min=narrow?150:232;
+ const k=Math.max(1,Math.floor((w+gap)/(min+gap)));return narrow?Math.min(k,2):Math.min(k,8);
+}
+function grid(arr,id){
+ const c=Array.from({length:cols},()=>[]);arr.forEach((n,i)=>c[i%cols].push(card(n)));
+ return `<div class="grid"${id?` id="${id}"`:''}>${c.map(x=>`<div class="col">${x.join('')}</div>`).join('')}</div>`;
+}
+const moreObs=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))loadMore()},{rootMargin:'900px'});
+function watchMore(){moreObs.disconnect();const m=$('more-cards');if(m)moreObs.observe(m)}
+function loadMore(){
+ const g=$('pg');if(!g||!paged||paged.length<=shown)return;
+ const from=shown;shown+=PAGE;const c=g.children;
+ paged.slice(from,shown).forEach((n,i)=>c[(from+i)%cols].insertAdjacentHTML('beforeend',card(n)));
+ if(paged.length<=shown)$('more-cards')?.remove();else watchMore();
+}
+const listRO=new ResizeObserver(()=>{if(colCount()!==cols&&['db','fb','local'].includes(mode))render()});
+listRO.observe($('list'));
 function render(){
+ const key=view+'|'+q;if(key!==lastKey){lastKey=key;shown=PAGE}
+ cols=colCount();paged=null;
  renderSide();
  document.body.classList.toggle('rows',rows);
  $('view').innerHTML=I(rows?'grid':'rows');$('view').title=rows?'Vista griglia':'Vista elenco';
@@ -591,14 +616,16 @@ function render(){
   const e=q?['Nessun risultato','x']:view==='trash'?['Il cestino è vuoto','del']:view==='archive'?['Le note archiviate verranno visualizzate qui','arc']:view==='rem'?['Le note con un promemoria verranno visualizzate qui','bell']:view.startsWith('l:')?['Nessuna nota con questa etichetta','lab']:['Le note che aggiungi verranno visualizzate qui','note'];
   h+=`<div class="empty">${I(e[1])}<p>${e[0]}</p></div>`;
  }else if(view==='trash'||q||view==='archive'||view==='rem'){
-  h+=`<div class="grid">${list.map(card).join('')}</div>`;
+  paged=list;h+=grid(list.slice(0,shown),'pg');
  }else{
   const pi=list.filter(n=>n.pinned),ot=list.filter(n=>!n.pinned);
-  if(pi.length)h+=`<h2 class="sec">Fissate</h2><div class="grid">${pi.map(card).join('')}</div>`;
+  if(pi.length)h+=`<h2 class="sec">Fissate</h2>`+grid(pi);
   if(pi.length&&ot.length)h+=`<h2 class="sec">Altre</h2>`;
-  if(ot.length)h+=`<div class="grid">${ot.map(card).join('')}</div>`;
+  if(ot.length){paged=ot;h+=grid(ot.slice(0,shown),'pg')}
  }
+ if(paged&&paged.length>shown)h+='<div id="more-cards"></div>';
  $('list').innerHTML=h;
+ watchMore();
  syncNative();
 }
 
@@ -638,7 +665,8 @@ $('list').addEventListener('keydown',e=>{
 });
 $('side').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;LS.set('appunti.view',view);q='';$('q').value='';render();window.scrollTo(0,0)});
 $('view').addEventListener('click',()=>{rows=!rows;LS.set('appunti.rows',rows);render()});
-$('q').addEventListener('input',e=>{q=e.target.value.trim();render()});
+let qT=null;
+$('q').addEventListener('input',e=>{clearTimeout(qT);qT=setTimeout(()=>{q=e.target.value.trim();render()},180)});
 $('newt').addEventListener('click',()=>newNote('text'));
 $('newl').addEventListener('click',()=>newNote('list'));
 $('newi').addEventListener('click',()=>{newNote('text');$('fi').click()});
