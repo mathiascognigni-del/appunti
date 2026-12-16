@@ -269,7 +269,6 @@ h2.sec{font-size:13px;font-weight:600;color:var(--mut);margin:8px 0 10px 6px}
  <p id="macct"></p>
  <button type="button" role="menuitem" data-m="export">Esporta note in un file</button>
  <button type="button" role="menuitem" data-m="import">Importa note da un file</button>
- <button type="button" role="menuitem" data-m="lock">Blocca ora le note</button>
  <button type="button" role="menuitem" data-m="lockpw">Password delle note bloccate</button>
  <button type="button" role="menuitem" data-m="out">Esci dall’account</button>
 </div>
@@ -1119,8 +1118,8 @@ async function forgotLockPw(){
  if(!v)return false;
  return setupLockPw('Le note bloccate restano tutte al loro posto: da ora si aprono con la nuova password.');
 }
+/* a locked note asks for the password every time it is opened */
 async function unlockFlow(){
- if(unlocked)return true;
  if(!lockMeta)return setupLockPw('Questa nota è bloccata ma non c’è ancora una password: scegline una.');
  const v=await pwAsk({title:'Nota bloccata',text:'Scrivi la password delle note bloccate.',labels:['Password'],ok:'Sblocca',forgot:mode==='fb',
   check:async([p])=>!p?'Scrivi la password.':(await pwOk(p))?null:'Password non corretta.'});
@@ -1128,7 +1127,7 @@ async function unlockFlow(){
  if(!v)return false;unlocked=true;updateMenu();return true;
 }
 async function openNoteSafe(n){if(n.locked&&!(await unlockFlow()))return;const m=notes.get(n.id)||n;if(cur)closeEd();openEd(m,false)}
-function relock(){if(!unlocked)return;unlocked=false;if(cur&&cur.locked)closeEd();updateMenu()}
+function relock(){if(cur&&cur.locked)closeEd()}
 async function changeLockPw(){
  const v=await pwAsk({title:'Cambia la password delle note',labels:['Password attuale','Nuova password','Ripeti la nuova password'],ok:'Cambia',forgot:mode==='fb',
   check:async([o,a,b])=>!(await pwOk(o))?'La password attuale non è corretta.':newPwCheck(a,b)});
@@ -1140,7 +1139,7 @@ $('elock').addEventListener('click',async()=>{
  if(cur.locked){cur.locked=false;edit();paintEd();toast('Blocco rimosso.');updateMenu();return}
  if(!lockMeta&&!(await setupLockPw('Ti servirà per aprire le note bloccate, sul telefono e sul computer.')))return;
  if(!cur)return;cur.locked=true;unlocked=true;edit();paintEd();updateMenu();
- toast('Nota bloccata: si apre con la password delle note.');
+ toast('Nota bloccata: ogni volta che la apri ti chiederà la password.');
 });
 
 /* ---------- menu: account, export, import ---------- */
@@ -1151,8 +1150,6 @@ function updateMenu(){
  m.querySelector('[data-m=export]').hidden=!canExp;
  m.querySelector('[data-m=import]').hidden=!canImp;
  m.querySelector('[data-m=out]').hidden=mode!=='fb';
- const hasLocked=[...notes.values()].some(n=>n.locked);
- m.querySelector('[data-m=lock]').hidden=!(unlocked&&hasLocked);
  m.querySelector('[data-m=lockpw]').hidden=!lockMeta;
  $('macct').textContent=mode==='fb'&&fbUser?'Account: '+(fbUser.email||''):'';
  $('more').hidden=!(canExp||canImp||mode==='fb'||lockMeta);
@@ -1167,7 +1164,6 @@ document.addEventListener('pointerdown',e=>{if(!$('mpop').hidden&&!e.target.clos
 $('mpop').addEventListener('click',e=>{
  const b=e.target.closest('[data-m]');if(!b)return;$('mpop').hidden=true;
  if(b.dataset.m==='out'){if(cur)closeEd();unlocked=false;FB.signOut().catch(()=>{})}
- else if(b.dataset.m==='lock'){relock();toast('Note bloccate.')}
  else if(b.dataset.m==='lockpw')changeLockPw();
  else if(b.dataset.m==='import')$('fimp').click();
  else if(b.dataset.m==='export')exportNotes();
