@@ -184,6 +184,19 @@ h2.sec{font-size:13px;font-weight:600;color:var(--mut);margin:8px 0 10px 6px}
 #mpop button:hover{background:var(--hov)}
 #mpop p{margin:4px 16px 6px;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
 #mpop p:empty{display:none}
+#pwd{position:fixed;inset:0;z-index:70;background:#000a;display:grid;place-items:center;padding:16px;overflow:auto}
+#pwd form{width:min(400px,100%);background:var(--bg);color:var(--ink);border-radius:16px;box-shadow:0 12px 40px #0005;padding:22px 22px 16px;display:grid;gap:8px}
+#pwd h2{margin:0;font-size:22px;line-height:1.2}
+#pwd p{margin:0 0 4px;color:var(--mut)}
+#pwd label{font-weight:600;font-size:15px;margin-top:4px}
+#pwd input{height:48px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);width:100%}
+#pwd .err{color:#c5221f;margin:0;font-size:15px}
+#pwd .err:empty{display:none}
+#pwd .row{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;margin-top:8px}
+#pwd .lnk{margin-right:auto;color:var(--mut);text-decoration:underline;height:44px;padding:0 4px}
+.n .lk{display:flex;align-items:center;gap:8px;margin:0 34px 6px 0;color:var(--mut);font-weight:600}
+.n .lk svg{width:20px;height:20px}
+#elock.on{color:var(--ink)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media(max-width:760px){
  .wrap{display:block}
@@ -243,6 +256,7 @@ h2.sec{font-size:13px;font-weight:600;color:var(--mut);margin:8px 0 10px 6px}
    <button class="ib" id="eimg" type="button" title="Aggiungi foto" aria-label="Aggiungi foto" hidden></button>
    <button class="ib" id="etyp" type="button"></button>
    <button class="ib" id="earc" type="button"></button>
+   <button class="ib" id="elock" type="button"></button>
    <button class="ib" id="edel" type="button" title="Sposta nel cestino" aria-label="Sposta nel cestino"></button>
    <span class="tm" id="etm"></span>
    <button class="btn" id="eclose" type="button">Chiudi</button>
@@ -255,7 +269,20 @@ h2.sec{font-size:13px;font-weight:600;color:var(--mut);margin:8px 0 10px 6px}
  <p id="macct"></p>
  <button type="button" role="menuitem" data-m="export">Esporta note in un file</button>
  <button type="button" role="menuitem" data-m="import">Importa note da un file</button>
+ <button type="button" role="menuitem" data-m="lock">Blocca ora le note</button>
+ <button type="button" role="menuitem" data-m="lockpw">Password delle note bloccate</button>
  <button type="button" role="menuitem" data-m="out">Esci dall’account</button>
+</div>
+<div id="pwd" hidden role="dialog" aria-modal="true" aria-labelledby="pwt">
+ <form id="pwf" novalidate>
+  <h2 id="pwt"></h2>
+  <p id="pwx"></p>
+  <label id="pl1" for="pw1"></label><input id="pw1" type="password" autocomplete="off">
+  <label id="pl2" for="pw2"></label><input id="pw2" type="password" autocomplete="off">
+  <label id="pl3" for="pw3"></label><input id="pw3" type="password" autocomplete="off">
+  <p class="err" id="pwe" role="alert"></p>
+  <div class="row"><button class="lnk" type="button" id="pwfg">Password dimenticata?</button><button class="btn" type="button" id="pwc">Annulla</button><button class="btn pri" type="submit" id="pwo">OK</button></div>
+ </form>
 </div>
 <div id="auth" hidden>
  <form id="af" novalidate>
@@ -313,6 +340,8 @@ const P={
  img:'M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5z',
  prev:'M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z',
  next:'M8.6 7.4 10 6l6 6-6 6-1.4-1.4 4.6-4.6z',
+ lock:'M18 8h-1V6A5 5 0 0 0 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zM9 6a3 3 0 0 1 6 0v2H9zm3 11a2 2 0 1 1 0-4 2 2 0 0 1 0 4z',
+ unlock:'M18 8H9V6a3 3 0 0 1 5.8-1.1l1.9-.6A5 5 0 0 0 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4z',
  bell:'M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.1-1.6-5.6-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.7C7.6 5.4 6 7.9 6 11v5l-2 2v1h16v-1z',
  mic:'M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5.3-3a5.3 5.3 0 0 1-10.6 0H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c3.3-.5 6-3.3 6-6.7z',
  rep:'M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z'
@@ -328,6 +357,7 @@ const DAY=864e5;
 let notes=new Map(), mode='loading', db=null, base='', view=LS.get('appunti.view','notes'), rows=LS.get('appunti.rows',false), q='';
 let assets=null, canImg=false;
 let fbUser=null, fbUnsub=null;
+const LOCKID='__lock',LOCKAFTER=5*60e3;let lockMeta=null,unlocked=false;
 const photoCache={}, photoWait={};
 const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const urls={};
@@ -391,7 +421,9 @@ async function boot(){
   db.collection('data/users/'+id).onSnapshot(s=>{
    clearTimeout(t);
    const m=new Map();
-   for(const d of s.docs){const v=d.data();if(v)m.set(d.id,{...v,id:d.id})}
+   lockMeta=null;
+   for(const d of s.docs){const v=d.data();if(!v)continue;if(d.id===LOCKID){lockMeta=v;continue}m.set(d.id,{...v,id:d.id})}
+   updateMenu();
    // keep the open editor's newest text over an older echo
    if(cur&&!curNew&&m.has(cur.id))m.set(cur.id,cur);
    notes=m;
@@ -414,7 +446,7 @@ async function local(){
   let all=await idbAll();
   const old=LS.get('appunti.notes',[]);
   if(!all.length&&old.length){for(const n of old)if(n&&n.id)idbDo(t=>t.put(n));all=old}
-  for(const n of all)if(n&&n.id)notes.set(n.id,n);
+  for(const n of all){if(!n||!n.id)continue;if(n.id===LOCKID){lockMeta=n;continue}notes.set(n.id,n)}
  }catch(e){idb=null;for(const n of LS.get('appunti.notes',[]))if(n&&n.id)notes.set(n.id,n)}
  setStatus(APP?'':'Le note sono salvate solo in questo browser.');
  enable();updateMenu();render();purge();setTimeout(checkRem,1500);openPending();
@@ -434,7 +466,7 @@ function fbReady(){
  FB.onAuth(u=>{
   if(fbUnsub){fbUnsub();fbUnsub=null}
   if(cur)closeEd();
-  fbUser=u;notes=new Map();purged=false;
+  fbUser=u;notes=new Map();purged=false;unlocked=false;lockMeta=null;
   if(!u){
    mode='login';disable();setStatus('');showAuth(true);render();updateMenu();
    if(bridge&&bridge.sync){try{bridge.sync('[]')}catch(e){}lastSync='[]'}
@@ -444,7 +476,8 @@ function fbReady(){
   const t=setTimeout(()=>{if(mode==='loading')setStatus('Il caricamento sta richiedendo più del previsto…')},10000);
   fbUnsub=FB.watchNotes(u.uid,(list,fromCache)=>{
    clearTimeout(t);
-   const m=new Map();for(const n of list)if(n&&n.id)m.set(n.id,n);
+   const m=new Map();lockMeta=null;for(const n of list){if(!n||!n.id)continue;if(n.id===LOCKID){lockMeta=n;continue}m.set(n.id,n)}
+   if(mode==='fb')updateMenu();
    if(cur&&!curNew&&m.has(cur.id))m.set(cur.id,cur);
    notes=m;
    if(mode!=='fb'){mode='fb';setStatus(navigator.onLine?'':OFF);enable();updateMenu();setTimeout(checkRem,1500);migrate();openPending()}
@@ -460,9 +493,9 @@ async function resync(){
  if(mode!=='fb'||!window.FB||!FB.reconnect||resyncing||!navigator.onLine)return;
  resyncing=true;try{await FB.reconnect()}catch(e){}resyncing=false;
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>5000)resync()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt){const away=Date.now()-hiddenAt;if(away>LOCKAFTER)relock();if(away>5000)resync()}});
 window.appPause=()=>{hiddenAt=Date.now()};
-window.appResume=()=>{if(hiddenAt&&Date.now()-hiddenAt>5000)resync();hiddenAt=0;checkRem()};
+window.appResume=()=>{if(hiddenAt){const away=Date.now()-hiddenAt;if(away>LOCKAFTER)relock();if(away>5000)resync()}hiddenAt=0;checkRem()};
 addEventListener('offline',()=>{if(mode==='fb')setStatus(OFF)});
 function disable(){for(const id of ['newt','newl','newi'])$(id).disabled=true}
 function showAuth(on){
@@ -508,7 +541,7 @@ async function migrate(){
  let loc=[];
  try{idb=idb||await idbOpen();loc=await idbAll()}catch(e){loc=[]}
  if(!loc.length)loc=LS.get('appunti.notes',[])||[];
- loc=loc.filter(n=>n&&n.id&&!notes.has(n.id));
+ loc=loc.filter(n=>n&&n.id&&n.id!==LOCKID&&!notes.has(n.id));
  LS.set('appunti.migrated',true);
  if(!loc.length)return;
  const up=[];
@@ -521,6 +554,7 @@ window.appBack=()=>{
  if(!$('lb').hidden){closeLb();return true}
  if(!$('pop').hidden){$('pop').hidden=true;return true}
  if(!$('rpop').hidden){$('rpop').hidden=true;return true}
+ if(!$('pwd').hidden){pwClose(null);return true}
  if(!$('mpop').hidden){$('mpop').hidden=true;return true}
  if(cur){closeEd();return true}
  if(q){q='';$('q').value='';render();return true}
@@ -568,11 +602,13 @@ function card(n){
  const acts=tr?a('restore','res','Ripristina')+a('kill','delx','Elimina definitivamente')
   :a('rem','bell','Promemoria')+a('color','pal','Colore')+(n.archived?a('unarc','unarc','Annulla archiviazione'):a('arc','arc','Archivia'))+a('trash','del','Sposta nel cestino');
  const pin=tr?'':`<button class="ib pin${n.pinned?' on':''}" type="button" data-a="pin" title="${n.pinned?'Sblocca':'Fissa'}" aria-label="${n.pinned?'Sblocca nota':'Fissa nota'}">${I('pin')}</button>`;
+ if(n.locked)return `<article class="n" data-id="${esc(n.id)}" data-c="${esc(n.color||'')}">${pin}<div class="in" ${tr?'':'tabindex="0" role="button"'} aria-label="Apri nota bloccata"><p class="lk">${I('lock')}Nota bloccata</p>${chips}</div><div class="acts">${acts}</div></article>`;
  const empty=!n.title&&!body&&!pics?`<p class="bd" style="color:var(--mut)">Nota vuota</p>`:'';
  return `<article class="n" data-id="${esc(n.id)}" data-c="${esc(n.color||'')}">${pin}<div class="in" ${tr?'':'tabindex="0" role="button"'} aria-label="Apri nota">${pics}${n.title?`<h3>${esc(n.title)}</h3>`:''}${body}${empty}${chips}</div><div class="acts">${acts}</div></article>`;
 }
 function match(n){
  if(!q)return true;const s=q.toLowerCase();
+ if(n.locked)return (n.labels||[]).some(x=>(x||'').toLowerCase().includes(s));
  return [n.title,n.body,...(n.items||[]).map(i=>i.t),...(n.labels||[])].some(x=>(x||'').toLowerCase().includes(s));
 }
 function colCount(){
@@ -658,10 +694,10 @@ $('list').addEventListener('click',e=>{
  if(chk){const items=n.items.map(i=>i.id===chk.dataset.chk?{...i,d:chk.checked}:i);put({...n,items,updated:Date.now()});return}
  const b=e.target.closest('[data-a]');
  if(b){act(b.dataset.a,n,b);return}
- if(e.target.closest('.in')&&!n.trashed)openEd(n,false);
+ if(e.target.closest('.in')&&!n.trashed)openNoteSafe(n);
 });
 $('list').addEventListener('keydown',e=>{
- if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('in')){e.preventDefault();const n=notes.get(e.target.closest('.n').dataset.id);if(n)openEd(n,false)}
+ if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('in')){e.preventDefault();const n=notes.get(e.target.closest('.n').dataset.id);if(n&&!n.trashed)openNoteSafe(n)}
 });
 $('side').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;view=b.dataset.v;LS.set('appunti.view',view);q='';$('q').value='';render();window.scrollTo(0,0)});
 $('view').addEventListener('click',()=>{rows=!rows;LS.set('appunti.rows',rows);render()});
@@ -708,6 +744,7 @@ function paintEd(){
  $('ecol').innerHTML=I('pal');
  $('etyp').innerHTML=I(cur.type==='list'?'text':'list');$('etyp').title=cur.type==='list'?'Converti in testo':'Mostra caselle di controllo';$('etyp').setAttribute('aria-label',$('etyp').title);
  $('earc').innerHTML=I(cur.archived?'unarc':'arc');$('earc').title=cur.archived?'Annulla archiviazione':'Archivia';$('earc').setAttribute('aria-label',$('earc').title);
+ $('elock').innerHTML=I(cur.locked?'lock':'unlock');$('elock').classList.toggle('on',!!cur.locked);$('elock').title=cur.locked?'Rimuovi il blocco':'Blocca la nota';$('elock').setAttribute('aria-label',$('elock').title);
  $('edel').innerHTML=I('del');$('eimg').innerHTML=I('img');$('erb').innerHTML=I('bell');$('emic').innerHTML=I('mic');
  $('erem').innerHTML=cur.remind?remChip(cur,true):'';
  drawImgs();
@@ -861,6 +898,7 @@ ecl.addEventListener('keydown',e=>{
 
 document.addEventListener('keydown',e=>{
  if(!$('lb').hidden){if(e.key==='Escape')closeLb();else if(e.key==='ArrowLeft')stepLb(-1);else if(e.key==='ArrowRight')stepLb(1);return}
+ if(e.key==='Escape'&&!$('pwd').hidden){pwClose(null);return}
  if(e.key==='Escape'){if(!$('mpop').hidden){$('mpop').hidden=true;return}if(!$('pop').hidden){$('pop').hidden=true;return}if(!$('rpop').hidden){$('rpop').hidden=true;return}if(cur){closeEd();return}}
  if(e.key==='/'&&!cur&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}
  if(cur&&e.key==='Tab'){const f=[...ed.querySelectorAll('button:not([hidden]),input:not([hidden]),textarea:not([hidden])')].filter(x=>x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}
@@ -894,7 +932,7 @@ function nextOcc(t,rep,after){
  }
  return d.getTime();
 }
-const noteText=n=>(n.title||'').trim()||(n.body||'').trim().split('\n')[0]||(n.items||[]).map(i=>i.t).filter(Boolean).slice(0,3).join(', ')||'Nota';
+const noteText=n=>n.locked?'Nota bloccata':(n.title||'').trim()||(n.body||'').trim().split('\n')[0]||(n.items||[]).map(i=>i.t).filter(Boolean).slice(0,3).join(', ')||'Nota';
 let fired=LS.get('appunti.fired',{});
 function checkRem(){
  if(!['db','fb','local'].includes(mode))return;
@@ -929,7 +967,7 @@ function syncNative(){
  const j=JSON.stringify(list);if(j===lastSync)return;lastSync=j;
  try{bridge.sync(j)}catch(e){}
 }
-window.openNote=id=>{const n=notes.get(String(id));if(!n)return;if(cur)closeEd();openEd(n,false)};
+window.openNote=id=>{const n=notes.get(String(id));if(!n)return;if(cur)closeEd();openNoteSafe(n)};
 
 let remFor=null;
 function remTarget(){return cur&&remFor===cur.id?cur:notes.get(remFor)}
@@ -1031,6 +1069,80 @@ vBtn.addEventListener('click',()=>{
  dict.onFinal(({text})=>insertText(text));
 })();
 
+/* ---------- locked notes: one password for all of them, kept as a salted hash ---------- */
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+async function hashPw(pw,salt){
+ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+ const s=Uint8Array.from(atob(salt),c=>c.charCodeAt(0));
+ return b64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:s,iterations:120000},k,256));
+}
+function saveMeta(m){
+ lockMeta=m;updateMenu();
+ if(mode==='fb'){if(m)FB.setNote(fbUser.uid,LOCKID,m).catch(fbErr);else FB.delNote(fbUser.uid,LOCKID).catch(fbErr)}
+ else if(mode==='db')queue(LOCKID,m||{del:true});
+ else if(mode==='local'&&idb)idbDo(t=>m?t.put({...m,id:LOCKID}):t.delete(LOCKID));
+}
+async function setLockPw(pw){const salt=b64(crypto.getRandomValues(new Uint8Array(16)));saveMeta({salt,hash:await hashPw(pw,salt),v:1})}
+async function pwOk(pw){return !!lockMeta&&await hashPw(pw,lockMeta.salt)===lockMeta.hash}
+
+/* the password dialog: resolves with the typed values, null on cancel, or 'forgot' */
+let pwDone=null,pwCfg=null;
+function pwClose(v){$('pwd').hidden=true;const f=pwDone;pwDone=null;if(f)f(v)}
+function pwAsk(cfg){
+ if(pwDone)pwClose(null);
+ pwCfg=cfg;$('pwt').textContent=cfg.title;$('pwx').textContent=cfg.text||'';$('pwx').hidden=!cfg.text;$('pwe').textContent='';
+ [1,2,3].forEach(i=>{const l=cfg.labels[i-1];$('pl'+i).hidden=$('pw'+i).hidden=!l;$('pl'+i).textContent=l||'';$('pw'+i).value=''});
+ $('pwo').textContent=cfg.ok||'OK';$('pwfg').hidden=!cfg.forgot;
+ $('pwd').hidden=false;setTimeout(()=>$('pw1').focus(),30);
+ return new Promise(r=>{pwDone=r});
+}
+$('pwf').addEventListener('submit',async e=>{
+ e.preventDefault();if(!pwDone)return;
+ const vals=pwCfg.labels.map((l,i)=>$('pw'+(i+1)).value);
+ $('pwo').disabled=true;let err=null;try{err=pwCfg.check?await pwCfg.check(vals):null}catch(x){err='Qualcosa non ha funzionato, riprova.'}$('pwo').disabled=false;
+ if(err){$('pwe').textContent=err;return}
+ pwClose(vals);
+});
+$('pwc').addEventListener('click',()=>pwClose(null));
+$('pwfg').addEventListener('click',()=>pwClose('forgot'));
+$('pwd').addEventListener('pointerdown',e=>{if(e.target.id==='pwd')pwClose(null)});
+const newPwCheck=(a,b)=>!a||a.length<4?'Usa almeno 4 caratteri.':a!==b?'Le due password non coincidono.':null;
+
+async function setupLockPw(text){
+ const v=await pwAsk({title:'Scegli una password per le note bloccate',text,labels:['Nuova password','Ripeti la password'],ok:'Salva',check:([a,b])=>newPwCheck(a,b)});
+ if(!v)return false;await setLockPw(v[0]);unlocked=true;updateMenu();return true;
+}
+async function forgotLockPw(){
+ if(mode!=='fb'){toast('Qui la password non si può reimpostare.');return false}
+ const v=await pwAsk({title:'Reimposta la password delle note',text:'Per sicurezza scrivi la password del tuo account Appunti ('+(fbUser.email||'')+'). Poi sceglierai una nuova password per le note bloccate.',labels:['Password dell’account'],ok:'Continua',
+  check:async([p])=>{if(!p)return 'Scrivi la password dell’account.';try{await FB.checkPassword(p);return null}catch(e){return e&&e.code==='auth/network-request-failed'?'Nessuna connessione a internet.':e&&e.code==='auth/too-many-requests'?'Troppi tentativi. Riprova tra qualche minuto.':'Password dell’account non corretta.'}}});
+ if(!v)return false;
+ return setupLockPw('Le note bloccate restano tutte al loro posto: da ora si aprono con la nuova password.');
+}
+async function unlockFlow(){
+ if(unlocked)return true;
+ if(!lockMeta)return setupLockPw('Questa nota è bloccata ma non c’è ancora una password: scegline una.');
+ const v=await pwAsk({title:'Nota bloccata',text:'Scrivi la password delle note bloccate.',labels:['Password'],ok:'Sblocca',forgot:mode==='fb',
+  check:async([p])=>!p?'Scrivi la password.':(await pwOk(p))?null:'Password non corretta.'});
+ if(v==='forgot')return forgotLockPw();
+ if(!v)return false;unlocked=true;updateMenu();return true;
+}
+async function openNoteSafe(n){if(n.locked&&!(await unlockFlow()))return;const m=notes.get(n.id)||n;if(cur)closeEd();openEd(m,false)}
+function relock(){if(!unlocked)return;unlocked=false;if(cur&&cur.locked)closeEd();updateMenu()}
+async function changeLockPw(){
+ const v=await pwAsk({title:'Cambia la password delle note',labels:['Password attuale','Nuova password','Ripeti la nuova password'],ok:'Cambia',forgot:mode==='fb',
+  check:async([o,a,b])=>!(await pwOk(o))?'La password attuale non è corretta.':newPwCheck(a,b)});
+ if(v==='forgot'){await forgotLockPw();return}
+ if(!v)return;await setLockPw(v[1]);unlocked=true;toast('Password delle note cambiata.');
+}
+$('elock').addEventListener('click',async()=>{
+ if(!cur)return;
+ if(cur.locked){cur.locked=false;edit();paintEd();toast('Blocco rimosso.');updateMenu();return}
+ if(!lockMeta&&!(await setupLockPw('Ti servirà per aprire le note bloccate, sul telefono e sul computer.')))return;
+ if(!cur)return;cur.locked=true;unlocked=true;edit();paintEd();updateMenu();
+ toast('Nota bloccata: si apre con la password delle note.');
+});
+
 /* ---------- menu: account, export, import ---------- */
 function updateMenu(){
  const canExp=(mode==='db')||((mode==='fb'||mode==='local')&&!bridge);
@@ -1039,8 +1151,11 @@ function updateMenu(){
  m.querySelector('[data-m=export]').hidden=!canExp;
  m.querySelector('[data-m=import]').hidden=!canImp;
  m.querySelector('[data-m=out]').hidden=mode!=='fb';
+ const hasLocked=[...notes.values()].some(n=>n.locked);
+ m.querySelector('[data-m=lock]').hidden=!(unlocked&&hasLocked);
+ m.querySelector('[data-m=lockpw]').hidden=!lockMeta;
  $('macct').textContent=mode==='fb'&&fbUser?'Account: '+(fbUser.email||''):'';
- $('more').hidden=!(canExp||canImp||mode==='fb');
+ $('more').hidden=!(canExp||canImp||mode==='fb'||lockMeta);
 }
 $('more').addEventListener('click',e=>{
  const p=$('mpop');if(!p.hidden){p.hidden=true;return}
@@ -1051,7 +1166,9 @@ $('more').addEventListener('click',e=>{
 document.addEventListener('pointerdown',e=>{if(!$('mpop').hidden&&!e.target.closest('#mpop')&&!e.target.closest('#more'))$('mpop').hidden=true});
 $('mpop').addEventListener('click',e=>{
  const b=e.target.closest('[data-m]');if(!b)return;$('mpop').hidden=true;
- if(b.dataset.m==='out'){if(cur)closeEd();FB.signOut().catch(()=>{})}
+ if(b.dataset.m==='out'){if(cur)closeEd();unlocked=false;FB.signOut().catch(()=>{})}
+ else if(b.dataset.m==='lock'){relock();toast('Note bloccate.')}
+ else if(b.dataset.m==='lockpw')changeLockPw();
  else if(b.dataset.m==='import')$('fimp').click();
  else if(b.dataset.m==='export')exportNotes();
 });
